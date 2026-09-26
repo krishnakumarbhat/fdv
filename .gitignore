@@ -1,0 +1,35 @@
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+
+# CMake/vendor download cache
+.cache/
+
+# Models and datasets (auto-downloaded on first run; never commit binaries)
+models/
+data/
+data_bench/
+*.onnx
+*.ort
+*.db
+*.sqlite
+
+# ONNX Runtime bundles — drop your unpacked release here if not using the
+# system package, but never commit it.
+third_party/onnxruntime-*/
+third_party/*.tgz
+third_party/
+
+# Experiment / benchmark scratch space
+experiments/
+
+# Editors & tooling
+.vscode/
+.idea/
+*.swp
+compile_commands.json
+
+# OS noise
+.DS_Store
+Thumbs.db
