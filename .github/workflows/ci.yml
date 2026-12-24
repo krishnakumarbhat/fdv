@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release
+            type: Release
+            sanitizers: "OFF"
+          - name: Debug with ASan and UBSan
+            type: Debug
+            sanitizers: "ON"
+    env:
+      ORT_VERSION: "1.20.1"
+      ORT_SHA256: 67db4dc1561f1e3fd42e619575c82c601ef89849afc7ea85a003abbac1a1a105
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsqlite3-dev libcurl4-openssl-dev
+      - name: Download ONNX Runtime
+        run: |
+          name="onnxruntime-linux-x64-${ORT_VERSION}"
+          curl -sSfL -o ort.tgz "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/${name}.tgz"
+          echo "${ORT_SHA256}  ort.tgz" | sha256sum --check
+          mkdir -p third_party && tar -xzf ort.tgz -C third_party
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DFDV_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
+          cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

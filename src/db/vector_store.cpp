@@ -39,8 +39,17 @@ float cosine_sim(const float* a, const float* b, size_t n) {
 
 }  // namespace
 
+VectorStore::~VectorStore() {
+  // close_v2: never fails with SQLITE_BUSY; any unfinalized statement
+  // defers the close instead of leaking the connection.
+  if (db_) sqlite3_close_v2(static_cast<sqlite3*>(db_));
+}
+
 VectorStore::VectorStore(const std::string& db_path) {
   if (sqlite3_open(db_path.c_str(), reinterpret_cast<sqlite3**>(&db_)) != SQLITE_OK) {
+    // sqlite3_open allocates a handle even on failure; release it.
+    sqlite3_close_v2(static_cast<sqlite3*>(db_));
+    db_ = nullptr;
     throw std::runtime_error("cannot open vector store: " + db_path);
   }
   sqlite3_exec(static_cast<sqlite3*>(db_),

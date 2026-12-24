@@ -57,7 +57,12 @@ static void test_time_filter() {
 
 static void test_exif_header() {
   // Write a minimal PNG and a minimal JPEG-like header to temp files.
-  const char* png = "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x02\x80\x00\x00\x01\xe0\x08\x06\x00\x00\x00";
+  // 8-byte signature + IHDR chunk (len, type, 13 data bytes, 4-byte CRC) = 33.
+  // The CRC is zero-filled: the header sniffer never checks it.
+  static const char png[] =
+      "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x02\x80\x00\x00\x01\xe0\x08\x06\x00\x00\x00"
+      "\x00\x00\x00\x00";
+  static_assert(sizeof(png) - 1 == 33, "PNG fixture must be 33 bytes");
   std::string dir = (fs::temp_directory_path() / "fdv_test").string();
   fs::create_directories(dir);
   std::string png_path = dir + "/t.png";
@@ -65,7 +70,7 @@ static void test_exif_header() {
   std::string txt_path = dir + "/t.txt";
   {
     std::ofstream f(png_path, std::ios::binary);
-    f.write(png, 33);
+    f.write(png, sizeof(png) - 1);
   }
   {
     // JPEG: SOI + APP1(Exif) + SOF0 with 800x600.

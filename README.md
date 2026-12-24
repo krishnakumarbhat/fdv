@@ -1,5 +1,7 @@
 # fdv
 
+[![CI](https://github.com/krishnakumarbhat/fdv/actions/workflows/ci.yml/badge.svg)](https://github.com/krishnakumarbhat/fdv/actions/workflows/ci.yml)
+
 **fd + vision** — a fast, local-first file finder that also understands
 what's *inside* natural images.
 

@@ -23,6 +23,11 @@ option(FDV_BUILD_TESTS "Build unit/integration tests" ON)
 option(FDV_ENABLE_SANITIZERS "Enable ASan/UBSan" OFF)
 option(FDV_SYSTEM_ONNXRUNTIME "Use system onnxruntime instead of vendored" OFF)
 
+if(FDV_ENABLE_SANITIZERS)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
 set(ONNXRT_VERSION "1.20.1" CACHE STRING "ONNX Runtime release version")
 
 # ---------------------------------------------------------------------------

@@ -23,6 +23,10 @@ class VectorStore {
  public:
   // Opens (or creates) the database at `db_path`.
   explicit VectorStore(const std::string& db_path);
+  // Closes the SQLite handle (RAII); non-copyable since it owns db_.
+  ~VectorStore();
+  VectorStore(const VectorStore&) = delete;
+  VectorStore& operator=(const VectorStore&) = delete;
 
   // Returns true if the file is cached and unchanged (Tier-2 cache hit);
   // fills the cached embedding on success.
