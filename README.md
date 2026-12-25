@@ -5,8 +5,8 @@
 **fd + vision** — a fast, local-first file finder that also understands
 what's *inside* natural images.
 
-> Experimental `0.1.0` Linux CLI. No GUI. Text rendered inside screenshots and
-> documents is not reliably searchable yet; OCR is planned for `0.1.1`.
+> Experimental `0.1.1` Linux CLI. No GUI. Text rendered inside screenshots and
+> documents is not reliably searchable yet; OCR is planned for a later release.
 
 Type a sentence like `sunset over snowy mountains` and fdv walks your
 directories, embeds every photo it finds with [MobileCLIP-S0](https://github.com/apple/ml-mobileclip),
@@ -29,7 +29,7 @@ $ fdv --stats "sunset over snowy mountains" ~/Pictures
   for the currently supported subset.
 - **Semantic natural-image search** — CLIP-style text↔image cosine ranking with
   a `--threshold` and `--max-results` knob. Rendered text/OCR search is not
-  supported in `0.1.0`.
+  supported yet.
 - **Hand-rolled C++20 CLIP tokenizer** — byte-level BPE that produces
   token-identical output to HuggingFace `CLIPTokenizerFast`, including Unicode
   (`café`), per-digit splitting (`2022`), and contractions (`don't`).
