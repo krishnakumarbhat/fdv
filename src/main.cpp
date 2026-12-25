@@ -1,10 +1,10 @@
 // main.cpp — fdv entrypoint: CLI parsing, signal handling, cascaded search
 // pipeline (Tier 0 path heuristics -> Tier 1 EXIF -> Tier 2 vector cache ->
 // Tier 3 quantized neural inference), rendering and exec handoff.
+#include <algorithm>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <ctime>
 #include <atomic>
 #include <filesystem>
@@ -24,6 +24,7 @@
 #include "filter/heuristics.hpp"
 #include "hardware.hpp"
 #include "inference/engine.hpp"
+#include "inference/image_pipeline.hpp"
 #include "inference/model_manager.hpp"
 #include "inference/preprocessor.hpp"
 #include "inference/tokenizer.hpp"
@@ -279,52 +280,29 @@ int main(int argc, char** argv) {
     double t3 = now_ms();
     size_t n_infer = to_infer.size();
     if (n_infer > 0 && !g_interrupted) {
-      // Parallel decode + preprocess.
-      std::vector<std::vector<float>> pixels(n_infer);
-      std::vector<bool> ok(n_infer, false);
-      std::atomic<size_t> next{0};
-      size_t workers = std::max(1u, std::thread::hardware_concurrency());
-      std::vector<std::thread> pool;
-      for (size_t w = 0; w < workers && w < 16; ++w) {
-        pool.emplace_back([&] {
-          for (;;) {
-            size_t i = next.fetch_add(1);
-            if (i >= n_infer) break;
-            ok[i] = preprocess_image(tier1[to_infer[i]].path, pp, pixels[i], hw.cpu.avx2);
-          }
-        });
-      }
-      for (auto& th : pool) th.join();
-
-      // Batched inference. Each slot records which to_infer index it holds so
-      // results are mapped back to candidates exactly.
-      size_t batch = std::max<size_t>(1, static_cast<size_t>(cfg.vision_batch));
-      std::vector<float> batch_pixels(batch * 3 * pp.size * pp.size);
-      std::vector<float> batch_emb(batch * 512);
-      std::vector<size_t> batch_idx(batch);
-      size_t b = 0;
-      auto flush = [&] {
-        engine.encode_images(batch_pixels.data(), b, batch_emb.data());
-        for (size_t k = 0; k < b; ++k) {
-          size_t idx = batch_idx[k];
+      std::vector<float> batch_emb;
+      ImagePipelineOptions po;
+      po.count = n_infer;
+      po.batch = static_cast<size_t>(std::max(1, cfg.vision_batch));
+      po.floats_per_image = static_cast<size_t>(3) * pp.size * pp.size;
+      po.workers = std::clamp(std::thread::hardware_concurrency(), 1u, 16u);
+      ImagePipelineCallbacks cb;
+      cb.decode = [&](size_t i, std::vector<float>& out) {
+        return preprocess_image(tier1[to_infer[i]].path, pp, out, hw.cpu.avx2);
+      };
+      cb.infer = [&](const float* pixels, const std::vector<size_t>& batch) {
+        batch_emb.resize(batch.size() * 512);
+        engine.encode_images(pixels, batch.size(), batch_emb.data());
+        for (size_t k = 0; k < batch.size(); ++k) {
+          size_t idx = to_infer[batch[k]];
           store.put(tier1[idx].path, tier1[idx].mtime, tier1[idx].size,
                     batch_emb.data() + k * 512, 512);
           float s = VectorStore::cosine(query_emb.data(), batch_emb.data() + k * 512, 512);
           scored.push_back({idx, s});
         }
-        b = 0;
       };
-      for (size_t i = 0; i < n_infer; ++i) {
-        if (!ok[i]) continue;
-        size_t idx = to_infer[i];
-        std::memcpy(batch_pixels.data() + b * 3 * pp.size * pp.size,
-                    pixels[i].data(), pixels[i].size() * sizeof(float));
-        batch_idx[b] = idx;
-        b++;
-        if (b == batch) flush();
-        if (g_interrupted) break;
-      }
-      if (b > 0) flush();
+      cb.stop = [] { return g_interrupted.load(); };
+      run_image_pipeline(po, cb);
     }
     t.tier3_ms = now_ms() - t3;
 

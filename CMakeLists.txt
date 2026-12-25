@@ -137,6 +137,7 @@ add_library(fdv_core STATIC
   src/filter/exif.cpp
   src/filter/heuristics.cpp
   src/inference/engine.cpp
+  src/inference/image_pipeline.cpp
   src/inference/tokenizer.cpp
   src/inference/preprocessor.cpp
   src/inference/model_manager.cpp
@@ -191,6 +192,8 @@ if(FDV_BUILD_TESTS)
   add_test(NAME unit COMMAND fdv_tests)
   add_test(NAME smoke COMMAND fdv --version)
   add_test(NAME traversal COMMAND fdv -H --no-ignore . --max-results 5)
+  add_executable(fdv_cli_search_test tests/cli_search_test.cpp)
+  add_test(NAME cli_search COMMAND fdv_cli_search_test $<TARGET_FILE:fdv>)
 endif()
 
 install(TARGETS fdv RUNTIME DESTINATION bin)
