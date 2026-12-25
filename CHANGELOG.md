@@ -14,5 +14,8 @@
 
 - Images could be missing from the results at random, because decoder threads
   overwrote each other's "decoded" marks.
+- `-x` in a search by meaning ran the command on every scored image, also on
+  those below the threshold that were not printed. It now runs on the printed
+  results only.
 - Memory use no longer grows with the number of new images. Images are decoded
   64 at a time; before, 10,000 new photos needed about 8 GB.

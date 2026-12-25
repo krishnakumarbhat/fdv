@@ -346,11 +346,11 @@ int main(int argc, char** argv) {
               [](const Scored& a, const Scored& b) { return a.score > b.score; });
 
     std::vector<std::string> lines;
-    int emitted = 0;
+    std::vector<std::string> paths;  // the same results, for -x
     for (const auto& s : scored) {
       if (g_interrupted) break;
       if (cfg.threshold > 0 && s.score < cfg.threshold) continue;
-      if (cfg.max_results > 0 && emitted >= cfg.max_results) break;
+      if (cfg.max_results > 0 && lines.size() >= static_cast<size_t>(cfg.max_results)) break;
       const Candidate& c = tier1[s.idx];
       std::string display = c.rel_path.empty() ? c.name : c.rel_path;
       if (cfg.full_path) display = c.path;
@@ -361,7 +361,7 @@ int main(int argc, char** argv) {
       } else {
         lines.emplace_back(sanitize(display));
       }
-      emitted++;
+      paths.push_back(c.path);
     }
     print_results(lines, cfg.print0);
     if (!cfg.max_results_set && cfg.max_results > 0 && lines.size() < scored.size())
@@ -373,11 +373,6 @@ int main(int argc, char** argv) {
     // Exec handoff (-x / -X).
     // ------------------------------------------------------------------
     if (!cfg.exec_templates.empty() && !lines.empty()) {
-      std::vector<std::string> paths;
-      for (const auto& s : scored) {
-        if (cfg.max_results > 0 && paths.size() >= static_cast<size_t>(cfg.max_results)) break;
-        paths.push_back(tier1[s.idx].path);
-      }
       for (const auto& tpl : cfg.exec_templates) {
         auto res = run_parallel(tpl, paths, cfg.threads);
         int bad = 0;

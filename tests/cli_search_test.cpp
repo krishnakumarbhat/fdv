@@ -5,6 +5,7 @@
 // Usage: cli_search_test <path to fdv>
 #include <sys/wait.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -199,6 +200,17 @@ static void test_text_search_shows_best_20_by_default(const fs::path& root) {
   CHECK(run(". " + dir.string()).size() == 25);
 }
 
+// -x runs on the printed results only, never on images below the threshold.
+static void test_exec_runs_on_printed_results_only(const fs::path& root) {
+  const fs::path dir = root / "exec";
+  fs::create_directories(dir);
+  write_png(dir / "green.png", 0, 255, 0);
+  write_png(dir / "red.png", 255, 0, 0);
+  Lines out = run("--threshold 0.2 'red thing' " + dir.string() + " -x 'echo ran {/}'");
+  std::sort(out.begin(), out.end());  // the command prints from another process
+  CHECK((out == Lines{"ran red.png", "red.png"}));
+}
+
 // Image-to-image scores use the whole range up to 1, so --similar keeps 0.85.
 static void test_similar_keeps_its_threshold(const fs::path& root) {
   const fs::path dir = root / "similar";
@@ -223,6 +235,7 @@ int main(int argc, char** argv) {
   test_late_better_image_wins(root);
   test_text_search_finds_images_by_default(root);
   test_text_search_shows_best_20_by_default(root);
+  test_exec_runs_on_printed_results_only(root);
   test_similar_keeps_its_threshold(root);
 
   fs::remove_all(root);
