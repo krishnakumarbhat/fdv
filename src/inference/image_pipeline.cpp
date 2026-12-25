@@ -11,7 +11,9 @@ size_t run_image_pipeline(const ImagePipelineOptions& opts,
                           const ImagePipelineCallbacks& cb) {
   // Parallel decode + preprocess.
   std::vector<std::vector<float>> pixels(opts.count);
-  std::vector<bool> ok(opts.count, false);
+  // One byte per image: std::vector<bool> packs neighbours into one word, so
+  // threads that finish neighbouring images would overwrite each other's mark.
+  std::vector<unsigned char> ok(opts.count, 0);
   std::atomic<size_t> next{0};
   std::vector<std::thread> pool;
   for (size_t w = 0; w < std::max<size_t>(1, opts.workers); ++w) {

@@ -1,0 +1,3 @@
+# The prebuilt ONNX Runtime library is not compiled with ThreadSanitizer, so
+# its internal locking is invisible and reported as races.
+race:libonnxruntime.so
