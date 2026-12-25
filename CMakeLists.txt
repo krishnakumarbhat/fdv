@@ -208,6 +208,9 @@ if(FDV_BUILD_TESTS)
   if(FDV_ENABLE_TSAN)
     set_tests_properties(cli_search PROPERTIES ENVIRONMENT
       "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan.supp")
+  elseif(FDV_ENABLE_SANITIZERS)
+    set_tests_properties(cli_search PROPERTIES ENVIRONMENT
+      "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/lsan.supp")
   endif()
 endif()
 
