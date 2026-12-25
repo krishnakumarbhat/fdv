@@ -111,6 +111,10 @@ threshold fits every collection, so a text query is ranked, not filtered. Look
 at the scores with `--stats` before you choose a `--threshold` of your own.
 `--threshold 0` or `--max-results 0` shows every image.
 
+A text query with `-x` needs a `--threshold` or `--max-results` that you give.
+Without one, fdv runs no command and exits with code 1, because the best 20
+images can include poor matches.
+
 ### Environment variables
 
 | Variable | Purpose |

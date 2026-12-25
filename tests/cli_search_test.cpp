@@ -137,16 +137,17 @@ static void write_png(const fs::path& p, int r, int g, int b) {
 // ---------------------------------------------------------------------------
 static std::string g_fdv;
 
-// Runs fdv and returns the lines printed on stdout.
-static std::vector<std::string> run(const std::string& args) {
+// Runs fdv, checks its exit status, and returns the lines printed on stdout.
+static std::vector<std::string> run(const std::string& args, int want_status = 0) {
   const std::string cmd = g_fdv + " --device cpu --threads 2 " + args;
   FILE* p = popen(cmd.c_str(), "r");
   std::string out;
   std::array<char, 4096> buf;
   while (size_t n = std::fread(buf.data(), 1, buf.size(), p)) out.append(buf.data(), n);
   const int status = pclose(p);
-  if (status != 0) {
-    std::fprintf(stderr, "FAIL exit status %d: %s\n", WEXITSTATUS(status), cmd.c_str());
+  if (!WIFEXITED(status) || WEXITSTATUS(status) != want_status) {
+    std::fprintf(stderr, "FAIL wait status %d, expected exit code %d: %s\n", status, want_status,
+                 cmd.c_str());
     failures++;
   }
   std::vector<std::string> lines;
@@ -211,6 +212,25 @@ static void test_exec_runs_on_printed_results_only(const fs::path& root) {
   CHECK((out == Lines{"ran red.png", "red.png"}));
 }
 
+// The default "best 20" may contain poor matches, so a text query must not run
+// a command on them unless the user chose a limit. A file listing needs none.
+static void test_exec_needs_an_explicit_limit(const fs::path& root) {
+  const fs::path dir = root / "exec_limit";
+  fs::create_directories(dir);
+  write_png(dir / "green.png", 0, 255, 0);
+  write_png(dir / "red.png", 255, 0, 0);
+  const fs::path ran = root / "ran";
+  const std::string exec = " -x 'touch " + ran.string() + "'";
+  const std::string query = "'red thing' " + dir.string() + exec;
+  CHECK(run(query, 1).empty());
+  CHECK(!fs::exists(ran));
+  for (const std::string args : {"--max-results 1 " + query, "--threshold 0.2 " + query,
+                                 ". " + dir.string() + exec}) {
+    CHECK(!run(args).empty());
+    CHECK(fs::remove(ran));  // the command did run
+  }
+}
+
 // Image-to-image scores use the whole range up to 1, so --similar keeps 0.85.
 static void test_similar_keeps_its_threshold(const fs::path& root) {
   const fs::path dir = root / "similar";
@@ -236,6 +256,7 @@ int main(int argc, char** argv) {
   test_text_search_finds_images_by_default(root);
   test_text_search_shows_best_20_by_default(root);
   test_exec_runs_on_printed_results_only(root);
+  test_exec_needs_an_explicit_limit(root);
   test_similar_keeps_its_threshold(root);
 
   fs::remove_all(root);

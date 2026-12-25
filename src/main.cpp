@@ -126,6 +126,15 @@ int main(int argc, char** argv) {
   const bool match_all = cfg.pattern.empty() || cfg.pattern == ".";
   const bool semantic = !cfg.similar_image.empty() || cfg.vision ||
                          !match_all || cfg.serve;
+  // The default limits of a text query only rank; the best 20 may be poor
+  // matches. Never hand them to a command unless the user chose a limit.
+  if (semantic && !cfg.serve && cfg.similar_image.empty() && !cfg.exec_templates.empty() &&
+      !cfg.threshold_set && !cfg.max_results_set) {
+    std::fprintf(stderr,
+                 "fdv: -x with a text query needs --threshold or --max-results; no command was run.\n"
+                 "fdv: run the query without -x first to see which images match.\n");
+    return 1;
+  }
   apply_result_limits(cfg, semantic);
 
   // Resolve roots.

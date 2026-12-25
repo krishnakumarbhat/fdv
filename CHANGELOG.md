@@ -8,7 +8,10 @@
   default threshold of 0.85 is far above real text-to-image scores (about 0.3
   at best), so nothing was ever found. `--similar` keeps 0.85, and a
   `--threshold` or `--max-results` that you give works as before.
-  Note for `-x`: such a query now has results, so the command runs on them.
+- A text query with `-x` but without `--threshold` or `--max-results` stops with
+  exit code 1 and runs no command. Before, it found nothing, so nothing ran; the
+  new best 20 can include poor matches. `--similar` and file listings are as
+  before.
 
 ### Fixed
 
