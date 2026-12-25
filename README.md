@@ -15,7 +15,7 @@ own machine after the first-run model download; there is no telemetry and no
 indexing server.
 
 ```
-$ fdv --stats --threshold 0 "sunset over snowy mountains" ~/Pictures
+$ fdv --stats "sunset over snowy mountains" ~/Pictures
 0.1873  sunsets/mountains/deep/pic_sunset_1.jpg
 0.1493  sunsets/mountains/deep/pic_mtn_1.jpg
 0.0988  urban/streets/night/pic_night_1.jpg
@@ -97,6 +97,19 @@ fdv -0 --threshold 0.2 "dog playing fetch" ~/Photos | xargs -0 cp -t /tmp/keep/
 
 Useful flags for vision mode: `--threshold` (minimum similarity, 0–1),
 `--max-results`, `--stats` (show scores), and `--serve` (persistent query mode).
+
+### How many results a search shows
+
+| Search | `--threshold` not given | `--max-results` not given |
+|---|---|---|
+| text query | no threshold, results are only ranked | best 20 (all, if `--threshold` is given) |
+| `--similar image.jpg` | 0.85 | all |
+
+Text and image vectors are never very close: in a test with 110 screenshots and
+three queries, the best score per query was 0.31, 0.25 and 0.14. No fixed
+threshold fits every collection, so a text query is ranked, not filtered. Look
+at the scores with `--stats` before you choose a `--threshold` of your own.
+`--threshold 0` or `--max-results 0` shows every image.
 
 ### Environment variables
 

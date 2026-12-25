@@ -169,6 +169,48 @@ static void test_late_better_image_wins(const fs::path& root) {
   CHECK((run(args) == Lines{"new.png", "old2.png"}));
 }
 
+// Text and image embeddings of a perfect match score about 0.3, so a search
+// without options must not hide results behind a higher limit.
+static void test_text_search_finds_images_by_default(const fs::path& root) {
+  const fs::path dir = root / "text";
+  fs::create_directories(dir);
+  write_png(dir / "green.png", 0, 255, 0);
+  write_png(dir / "red.png", 255, 0, 0);
+  const std::string query = "'red thing' " + dir.string();
+  CHECK((run(query) == Lines{"red.png", "green.png"}));
+  CHECK((run("--threshold 0.2 " + query) == Lines{"red.png"}));
+  CHECK(run("--threshold 0.85 " + query).empty());
+}
+
+// Without --threshold and --max-results the best 20 are shown. Either option
+// switches that limit off, and a plain file listing never had one.
+static void test_text_search_shows_best_20_by_default(const fs::path& root) {
+  const fs::path dir = root / "many";
+  fs::create_directories(dir);
+  for (int i = 0; i < 25; ++i)
+    write_png(dir / ("p" + std::to_string(i) + ".png"), 10 * i + 1, 100, 0);
+  const std::string query = "'red thing' " + dir.string();
+  const Lines best = run(query);
+  CHECK(best.size() == 20);
+  CHECK(!best.empty() && best.front() == "p24.png" && best.back() == "p5.png");
+  CHECK(run("--threshold 0 " + query).size() == 25);
+  CHECK(run("--max-results 0 " + query).size() == 25);
+  CHECK(run("--max-results 3 " + query).size() == 3);
+  CHECK(run(". " + dir.string()).size() == 25);
+}
+
+// Image-to-image scores use the whole range up to 1, so --similar keeps 0.85.
+static void test_similar_keeps_its_threshold(const fs::path& root) {
+  const fs::path dir = root / "similar";
+  fs::create_directories(dir);
+  write_png(dir / "green.png", 0, 255, 0);
+  write_png(dir / "red.png", 255, 0, 0);
+  write_png(dir / "reddish.png", 255, 60, 0);
+  const std::string query = "--similar " + (dir / "red.png").string() + " . " + dir.string();
+  CHECK((run(query) == Lines{"red.png", "reddish.png"}));
+  CHECK(run("--threshold 0 " + query).size() == 3);
+}
+
 int main(int argc, char** argv) {
   if (argc != 2) return 2;
   g_fdv = argv[1];
@@ -179,6 +221,9 @@ int main(int argc, char** argv) {
   setenv("FDV_CACHE_DIR", cache.c_str(), 1);
 
   test_late_better_image_wins(root);
+  test_text_search_finds_images_by_default(root);
+  test_text_search_shows_best_20_by_default(root);
+  test_similar_keeps_its_threshold(root);
 
   fs::remove_all(root);
   std::printf("cli_search_test: %d failure(s)\n", failures);

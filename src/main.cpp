@@ -126,6 +126,7 @@ int main(int argc, char** argv) {
   const bool match_all = cfg.pattern.empty() || cfg.pattern == ".";
   const bool semantic = !cfg.similar_image.empty() || cfg.vision ||
                          !match_all || cfg.serve;
+  apply_result_limits(cfg, semantic);
 
   // Resolve roots.
   std::vector<std::string> roots;
@@ -363,6 +364,9 @@ int main(int argc, char** argv) {
       emitted++;
     }
     print_results(lines, cfg.print0);
+    if (!cfg.max_results_set && cfg.max_results > 0 && lines.size() < scored.size())
+      std::fprintf(stderr, "fdv: showing the best %zu of %zu images (--max-results 0 shows all)\n",
+                   lines.size(), scored.size());
     t.score_ms = now_ms() - t4;
 
     // ------------------------------------------------------------------

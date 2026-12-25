@@ -52,6 +52,7 @@ struct RuntimeConfig {
   std::string after;                      // --after
   std::string before;                     // --before
   int max_results = 0;                    // --max-results (0 = unlimited)
+  bool max_results_set = false;           // --max-results was given
   bool quiet = false;                     // -q
   std::string color_when;                 // --color auto/always/never
   std::string format;                     // --format template
@@ -64,7 +65,8 @@ struct RuntimeConfig {
   // --- fdv vision extensions ----------------------------------------------
   bool vision = false;                    // force semantic search mode
   std::string similar_image;              // --similar <path> reverse search
-  double threshold = 0.0;                 // --threshold cosine cutoff
+  double threshold = 0.0;                 // --threshold cosine cutoff (0 = off)
+  bool threshold_set = false;             // --threshold was given
   std::string device_str;                 // --device auto|cpu|cuda|trt
   std::string model_str;                  // --model mobileclip|clip
   std::string model_var;                  // --model-var fp32|int8
@@ -73,5 +75,15 @@ struct RuntimeConfig {
   size_t threads = 0;                     // --threads (0 = hw_concurrency)
   bool serve = false;                     // --serve persistent query loop (stdin)
 };
+
+constexpr double kSimilarThreshold = 0.85;  // --similar without --threshold
+constexpr int kTextMaxResults = 20;         // text query without any limit
+
+// Purpose: fill in --threshold and --max-results where the user gave neither.
+//          A text query is only ranked: its scores are low even for a perfect
+//          match and no fixed cutoff fits every collection.
+// Inputs:  the parsed options; `semantic` is false for a plain file listing.
+// Outputs: `cfg`, changed in place.
+void apply_result_limits(RuntimeConfig& cfg, bool semantic);
 
 }  // namespace fdv

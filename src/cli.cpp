@@ -84,7 +84,10 @@ app.add_option("-t,--type", "Filter by type (f,d,l,image).")
                  "Files modified before the given period.");
   app.add_option("--after", cfg.after, "Files modified after an absolute date (ISO 8601).");
   app.add_option("--before", cfg.before, "Files modified before an absolute date.");
-  app.add_option("--max-results", cfg.max_results, "Limit number of results.");
+  auto* max_results = app.add_option(
+      "--max-results", cfg.max_results,
+      "Limit number of results, 0 = all (default: 20 for a text query without "
+      "--threshold, otherwise all).");
   app.add_flag("-q,--quiet", cfg.quiet, "Suppress non-error output.");
   app.add_option("--color", cfg.color_when, "When to use color: auto|always|never.");
   app.add_option("--format", cfg.format, "Custom output format ({{path}} etc.).");
@@ -99,9 +102,10 @@ app.add_option("-t,--type", "Filter by type (f,d,l,image).")
                "Force semantic (embedding) search for the given pattern.");
   app.add_option("--similar", cfg.similar_image,
                  "Reverse image search: find images visually similar to this file.");
-  app.add_option("--threshold", cfg.threshold,
-                 "Minimum cosine similarity for semantic matches (default 0.85).")
-      ->default_val(0.85);
+  auto* threshold = app.add_option(
+      "--threshold", cfg.threshold,
+      "Minimum cosine similarity, 0 = off (default: off for a text query, 0.85 "
+      "for --similar). Even good text matches often score below 0.3.");
   app.add_option("--device", cfg.device_str,
                  "Inference device: auto|cpu|cuda|trt.")
       ->default_val("auto");
@@ -125,6 +129,8 @@ app.add_option("-t,--type", "Filter by type (f,d,l,image).")
   } catch (const CLI::ParseError& e) {
     std::exit(app.exit(e));
   }
+  cfg.max_results_set = max_results->count() > 0;
+  cfg.threshold_set = threshold->count() > 0;
   return cfg;
 }
 
